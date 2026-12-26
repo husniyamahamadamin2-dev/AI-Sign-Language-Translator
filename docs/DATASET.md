@@ -34,3 +34,16 @@ data/asl_alphabet_train/asl_alphabet_train/
 - This dataset is for initial ASL alphabet model development.
 - Real-world camera testing will require additional evaluation.
 - Follow the GPL-2.0 license terms when using or distributing the dataset.
+
+## Test Dataset
+- Total images: 28
+- 26 alphabet letters (A-Z)
+- 1 nothing image
+- 1 space image
+- The del class is not included in the test dataset.
+
+## Important Note
+The test dataset contains only one image per class.
+It is suitable for basic testing but not sufficient
+for reliable model evaluation.
+A separate validation dataset will be prepared.
