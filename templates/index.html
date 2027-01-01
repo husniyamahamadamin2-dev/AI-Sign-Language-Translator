@@ -1,0 +1,174 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Sign Language Translator</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #f4f6f9;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #243b55;
+        }
+
+        video {
+            width: 100%;
+            max-width: 640px;
+            border-radius: 12px;
+            background: #222;
+        }
+
+        button {
+            padding: 12px 24px;
+            margin: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #243b55;
+            color: white;
+        }
+
+        #result {
+            margin-top: 25px;
+            padding: 20px;
+            background: white;
+            border-radius: 12px;
+        }
+
+        #prediction {
+            font-size: 40px;
+            font-weight: bold;
+            color: #243b55;
+        }
+
+        #status {
+            color: #444;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>AI Sign Language Translator</h1>
+    <p>Real-Time Sign Language Recognition</p>
+
+    <video id="camera" autoplay playsinline></video>
+
+    <div>
+        <button onclick="startCamera()">Start Camera</button>
+        <button onclick="stopCamera()">Stop Camera</button>
+    </div>
+
+    <p id="status">Camera is not started.</p>
+
+    <div id="result">
+        <h2>AI Prediction</h2>
+        <div id="prediction">---</div>
+        <p id="confidence">Confidence: 0%</p>
+    </div>
+
+    <script>
+        const video = document.getElementById("camera");
+        const statusText = document.getElementById("status");
+        const predictionText = document.getElementById("prediction");
+        const confidenceText = document.getElementById("confidence");
+
+        let stream = null;
+        let predictionTimer = null;
+        let isPredicting = false;
+
+        async function startCamera() {
+            try {
+                if (stream) return;
+
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: 320,
+                        height: 240
+                    },
+                    audio: false
+                });
+
+                video.srcObject = stream;
+
+                statusText.textContent = "Camera is running. AI is starting...";
+
+                predictionTimer = setInterval(sendFrame, 1000);
+
+            } catch (error) {
+                statusText.textContent = "Camera error: " + error.message;
+            }
+        }
+
+        async function sendFrame() {
+            if (!stream || isPredicting || video.readyState < 2) {
+                return;
+            }
+
+            isPredicting = true;
+
+            try {
+                const canvas = document.createElement("canvas");
+                canvas.width = 320;
+                canvas.height = 240;
+
+                const context = canvas.getContext("2d");
+                context.drawImage(video, 0, 0, 320, 240);
+
+                const image = canvas.toDataURL("image/jpeg", 0.7);
+
+                const response = await fetch("/predict", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ image: image })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || "Prediction failed");
+                }
+
+                predictionText.textContent = result.prediction;
+                confidenceText.textContent =
+                    "Confidence: " + result.confidence + "%";
+
+                statusText.textContent = "AI recognition is running.";
+
+            } catch (error) {
+                statusText.textContent = "Prediction error: " + error.message;
+
+            } finally {
+                isPredicting = false;
+            }
+        }
+
+        function stopCamera() {
+            if (predictionTimer) {
+                clearInterval(predictionTimer);
+                predictionTimer = null;
+            }
+
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+
+            video.srcObject = null;
+
+            predictionText.textContent = "---";
+            confidenceText.textContent = "Confidence: 0%";
+            statusText.textContent = "Camera stopped.";
+        }
+    </script>
+
+</body>
+</html>

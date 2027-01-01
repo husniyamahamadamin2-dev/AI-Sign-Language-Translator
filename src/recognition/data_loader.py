@@ -1,4 +1,4 @@
-
+﻿
 import json
 from pathlib import Path
 
@@ -12,7 +12,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SPLITS_DIR = PROJECT_ROOT / "data" / "splits"
 
 BATCH_SIZE = 16
-SHUFFLE_BUFFER = 1000
+SHUFFLE_BUFFER = 10000
 PARALLEL_CALLS = 2
 
 
@@ -89,3 +89,4 @@ if __name__ == "__main__":
         print("Maximum pixel:", float(tf.reduce_max(images).numpy()))
 
     print("Data loader test completed successfully!")
+
